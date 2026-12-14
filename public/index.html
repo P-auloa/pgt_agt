@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Controle de Pagamentos</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --surface: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #0f172a;
+      --accent: #2563eb;
+      --green-bg: #dcfce7;
+      --green-text: #166534;
+      --red-bg: #fee2e2;
+      --red-text: #991b1b;
+      --radius: 10px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 16px;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    header h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    input[type="month"], input[type="text"], input[type="number"], input[type="password"], select {
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: opacity 0.15s;
+    }
+
+    button:hover { opacity: 0.9; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-dark { background: var(--primary); color: #fff; }
+    .btn-outline { background: var(--surface); border: 1px solid var(--border); color: var(--text); }
+    .btn-danger { background: var(--red-bg); color: var(--red-text); }
+    .btn-sm { padding: 6px 10px; font-size: 0.82rem; }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+
+    .card-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .card-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .toolbar input[type="text"] {
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    th, td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.92rem;
+    }
+
+    th {
+      background: #f8fafc;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .badge-pago { background: var(--green-bg); color: var(--green-text); }
+    .badge-pendente { background: var(--red-bg); color: var(--red-text); }
+
+    .subtext {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .status-msg {
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      font-size: 0.9rem;
+      display: none;
+    }
+
+    .status-msg.error { display: block; background: var(--red-bg); color: var(--red-text); }
+    .status-msg.info { display: block; background: #e0f2fe; color: #075985; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border-radius: var(--radius);
+      max-width: 420px;
+      width: 100%;
+      padding: 20px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+    }
+
+    .modal h2 {
+      font-size: 1.1rem;
+      margin-bottom: 12px;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .form-group input {
+      width: 100%;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Controle de Pagamentos</h1>
+        <span class="subtext" id="contagem-resumo">Carregando dados...</span>
+      </div>
+      <div class="header-controls">
+        <input type="month" id="competencia-input" aria-label="Mês de referência" />
+        <button class="btn-outline" id="btn-admin-status" onclick="abrirModalToken()">Modo Admin</button>
+      </div>
+    </header>
+
+    <div id="feedback" class="status-msg"></div>
+
+    <section class="cards">
+      <div class="card">
+        <div class="card-label">Arrecadado no Mês</div>
+        <div class="card-value" id="val-arrecadado">R$ 0,00</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Despesas no Mês</div>
+        <div class="card-value" id="val-gasto">R$ 0,00</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Saldo Total em Caixa</div>
+        <div class="card-value" id="val-saldo">R$ 0,00</div>
+      </div>
+    </section>
+
+    <div class="toolbar">
+      <input type="text" id="busca-input" placeholder="Buscar por nome ou matrícula..." />
+      <select id="filtro-status" aria-label="Filtrar por status">
+        <option value="todos">Todos</option>
+        <option value="pagos">Pagos</option>
+        <option value="pendentes">Pendentes</option>
+      </select>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Agente</th>
+            <th>Status</th>
+            <th>Valor / Detalhes</th>
+            <th>Ação</th>
+          </tr>
+        </thead>
+        <tbody id="tabela-agentes">
+          <tr><td colspan="4">Carregando...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Modal de Baixa / Pagamento -->
+  <div class="modal-backdrop" id="modal-pagamento">
+    <div class="modal">
+      <h2 id="modal-titulo">Registrar Pagamento</h2>
+      <form id="form-pagamento">
+        <input type="hidden" id="pag-agente-id" />
+        <div class="form-group">
+          <label for="pag-valor">Valor (R$)</label>
+          <input type="number" id="pag-valor" step="0.01" min="0.01" value="20.00" required />
+        </div>
+        <div class="form-group">
+          <label for="pag-obs">Observação (opcional)</label>
+          <input type="text" id="pag-obs" placeholder="Ex: Pix enviado dia 10" />
+        </div>
+        <div class="form-group" id="grupo-token-modal">
+          <label for="pag-token">Senha de Administrador</label>
+          <input type="password" id="pag-token" placeholder="Digite o ADMIN_TOKEN" />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-outline" onclick="fecharModais()">Cancelar</button>
+          <button type="submit" class="btn-primary" id="btn-salvar-pag">Confirmar Baixa</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal de Autenticação Admin -->
+  <div class="modal-backdrop" id="modal-token">
+    <div class="modal">
+      <h2>Acesso Administrativo</h2>
+      <p class="subtext" style="margin-bottom: 12px;">
+        A senha fica salva apenas nesta aba do navegador enquanto estiver aberta.
+      </p>
+      <div class="form-group">
+        <label for="admin-token-input">Senha (ADMIN_TOKEN)</label>
+        <input type="password" id="admin-token-input" placeholder="Cole sua senha de administrador" />
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-danger" onclick="limparToken()">Sair do Admin</button>
+        <button type="button" class="btn-outline" onclick="fecharModais()">Fechar</button>
+        <button type="button" class="btn-dark" onclick="salvarToken()">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      competencia: new Date().toISOString().slice(0, 7),
+      agentes: [],
+      token: sessionStorage.getItem("admin_token") || ""
+    };
+
+    const elCompetencia = document.getElementById("competencia-input");
+    const elBusca = document.getElementById("busca-input");
+    const elFiltro = document.getElementById("filtro-status");
+    const elTabela = document.getElementById("tabela-agentes");
+    const elFeedback = document.getElementById("feedback");
+
+    elCompetencia.value = state.competencia;
+
+    function formatarMoeda(centavos) {
+      return (Number(centavos || 0) / 100).toLocaleString("pt-BR", {
+        style: "currency",
+        currency: "BRL"
+      });
+    }
+
+    function mostrarMensagem(texto, tipo = "info") {
+      elFeedback.textContent = texto;
+      elFeedback.className = `status-msg ${tipo}`;
+      if (tipo === "info") {
+        setTimeout(() => { elFeedback.className = "status-msg"; }, 4000);
+      }
+    }
+
+    function atualizarBotaoAdmin() {
+      const btn = document.getElementById("btn-admin-status");
+      if (state.token) {
+        btn.textContent = "Admin Ativo";
+        btn.className = "btn-dark";
+      } else {
+        btn.textContent = "Modo Admin";
+        btn.className = "btn-outline";
+      }
+    }
+
+    async function carregarResumo() {
+      elTabela.innerHTML = '<tr><td colspan="4">Carregando dados...</td></tr>';
+      elFeedback.className = "status-msg";
+
+      try {
+        const resp = await fetch(`/api/resumo?competencia=${encodeURIComponent(state.competencia)}`);
+        const dados = await resp.json();
+
+        if (!resp.ok) {
+          throw new Error(dados.erro || "Erro ao buscar resumo.");
+        }
+
+        document.getElementById("val-arrecadado").textContent = formatarMoeda(dados.resumo.arrecadado_mes_centavos);
+        document.getElementById("val-gasto").textContent = formatarMoeda(dados.resumo.gasto_mes_centavos);
+        document.getElementById("val-saldo").textContent = formatarMoeda(dados.resumo.saldo_caixa_centavos);
+
+        state.agentes = dados.agentes || [];
+        renderizarTabela();
+      } catch (err) {
+        elTabela.innerHTML = '<tr><td colspan="4">Falha ao carregar registros.</td></tr>';
+        mostrarMensagem(err.message, "error");
+      }
+    }
+
+    function renderizarTabela() {
+      const termo = elBusca.value.trim().toLowerCase();
+      const statusFiltro = elFiltro.value;
+
+      const pagosTotal = state.agentes.filter(a => a.pago === 1).length;
+      document.getElementById("contagem-resumo").textContent =
+        `${pagosTotal} de ${state.agentes.length} agentes pagos em ${state.competencia}`;
+
+      const filtrados = state.agentes.filter(a => {
+        const bateTexto =
+          a.nome.toLowerCase().includes(termo) ||
+          (a.matricula && a.matricula.toLowerCase().includes(termo));
+        if (!bateTexto) return false;
+        if (statusFiltro === "pagos") return a.pago === 1;
+        if (statusFiltro === "pendentes") return a.pago === 0;
+        return true;
+      });
+
+      if (filtrados.length === 0) {
+        elTabela.innerHTML = '<tr><td colspan="4">Nenhum agente encontrado para este filtro.</td></tr>';
+        return;
+      }
+
+      elTabela.innerHTML = filtrados.map(a => {
+        const pago = a.pago === 1;
+        const badge = pago
+          ? '<span class="badge badge-pago">Pago</span>'
+          : '<span class="badge badge-pendente">Pendente</span>';
+
+        const detalhes = pago
+          ? `<strong>${formatarMoeda(a.valor_centavos)}</strong>
+             <span class="subtext">${a.observacao ? escaparHtml(a.observacao) : "Confirmado"}</span>`
+          : '<span class="subtext">—</span>';
+
+        const botaoAcao = pago
+          ? `<button class="btn-danger btn-sm" onclick="estornarPagamento(${a.id}, '${escaparAttr(a.nome)}')">Estornar</button>`
+          : `<button class="btn-primary btn-sm" onclick="abrirModalPagamento(${a.id}, '${escaparAttr(a.nome)}')">Dar baixa</button>`;
+
+        return `
+          <tr>
+            <td>
+              <strong>${escaparHtml(a.nome)}</strong>
+              ${a.matricula ? `<span class="subtext">Mat. ${escaparHtml(a.matricula)}</span>` : ""}
+            </td>
+            <td>${badge}</td>
+            <td>${detalhes}</td>
+            <td>${botaoAcao}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function escaparHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function escaparAttr(str) {
+      return String(str).replace(/'/g, "\\'").replace(/"/g, "&quot;");
+    }
+
+    function abrirModalPagamento(agenteId, nome) {
+      document.getElementById("pag-agente-id").value = agenteId;
+      document.getElementById("modal-titulo").textContent = `Baixa: ${nome} (${state.competencia})`;
+      document.getElementById("pag-obs").value = "";
+      document.getElementById("grupo-token-modal").style.display = state.token ? "none" : "block";
+      document.getElementById("modal-pagamento").classList.add("open");
+    }
+
+    function abrirModalToken() {
+      document.getElementById("admin-token-input").value = state.token;
+      document.getElementById("modal-token").classList.add("open");
+    }
+
+    function fecharModais() {
+      document.getElementById("modal-pagamento").classList.remove("open");
+      document.getElementById("modal-token").classList.remove("open");
+    }
+
+    function salvarToken() {
+      const val = document.getElementById("admin-token-input").value.trim();
+      state.token = val;
+      if (val) {
+        sessionStorage.setItem("admin_token", val);
+        mostrarMensagem("Senha salva para esta sessão.", "info");
+      } else {
+        sessionStorage.removeItem("admin_token");
+      }
+      atualizarBotaoAdmin();
+      fecharModais();
+    }
+
+    function limparToken() {
+      state.token = "";
+      sessionStorage.removeItem("admin_token");
+      atualizarBotaoAdmin();
+      fecharModais();
+      mostrarMensagem("Sessão administrativa encerrada.", "info");
+    }
+
+    async function enviarRequisicaoPagamento(payload, tokenUsado) {
+      const resp = await fetch("/api/pagamento", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${tokenUsado}`
+        },
+        body: JSON.stringify(payload)
+      });
+
+      const dados = await resp.json();
+      if (!resp.ok) {
+        if (resp.status === 401) {
+          state.token = "";
+          sessionStorage.removeItem("admin_token");
+          atualizarBotaoAdmin();
+        }
+        throw new Error(dados.erro || "Falha ao processar operação.");
+      }
+      return dados;
+    }
+
+    document.getElementById("form-pagamento").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("btn-salvar-pag");
+      const tokenInput = document.getElementById("pag-token").value.trim();
+      const tokenFinal = state.token || tokenInput;
+
+      if (!tokenFinal) {
+        alert("Informe a senha de administrador.");
+        return;
+      }
+
+      const valorReais = parseFloat(document.getElementById("pag-valor").value);
+      const valorCentavos = Math.round(valorReais * 100);
+
+      btn.disabled = true;
+      btn.textContent = "Salvando...";
+
+      try {
+        await enviarRequisicaoPagamento({
+          agente_id: Number(document.getElementById("pag-agente-id").value),
+          competencia: state.competencia,
+          valor_centavos: valorCentavos,
+          observacao: document.getElementById("pag-obs").value.trim() || null,
+          acao: "pagar"
+        }, tokenFinal);
+
+        if (!state.token && tokenInput) {
+          state.token = tokenInput;
+          sessionStorage.setItem("admin_token", tokenInput);
+          atualizarBotaoAdmin();
+        }
+
+        fecharModais();
+        mostrarMensagem("Pagamento registrado com sucesso.", "info");
+        await carregarResumo();
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Confirmar Baixa";
+      }
+    });
+
+    async function estornarPagamento(agenteId, nome) {
+      let tokenFinal = state.token;
+      if (!tokenFinal) {
+        tokenFinal = prompt(`Digite a senha de administrador para estornar ${nome}:`);
+        if (!tokenFinal) return;
+      } else if (!confirm(`Confirmar estorno do pagamento de ${nome} em ${state.competencia}?`)) {
+        return;
+      }
+
+      try {
+        await enviarRequisicaoPagamento({
+          agente_id: agenteId,
+          competencia: state.competencia,
+          acao: "estornar"
+        }, tokenFinal.trim());
+
+        if (!state.token) {
+          state.token = tokenFinal.trim();
+          sessionStorage.setItem("admin_token", state.token);
+          atualizarBotaoAdmin();
+        }
+
+        mostrarMensagem("Pagamento estornado.", "info");
+        await carregarResumo();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    elCompetencia.addEventListener("change", (e) => {
+      if (e.target.value) {
+        state.competencia = e.target.value;
+        carregarResumo();
+      }
+    });
+
+    elBusca.addEventListener("input", renderizarTabela);
+    elFiltro.addEventListener("change", renderizarTabela);
+
+    atualizarBotaoAdmin();
+    carregarResumo();
+  </script>
+</body>
+</html>
