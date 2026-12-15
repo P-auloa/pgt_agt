@@ -5,4 +5,4 @@ pages_build_output_dir = "./public"
 [[d1_databases]]
 binding = "DB"
 database_name = "pagamento_agentes_db"
-database_id = "34e0493e-035e-4a8d-80e5-c58c4f4ab828”
+database_id = "34e0493e-035e-4a8d-80e5-c58c4f4ab828"
