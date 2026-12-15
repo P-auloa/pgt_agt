@@ -24,16 +24,16 @@ export async function onRequestPost({ request, env }) {
       return Response.json({ erro: "O nome do agente é obrigatório." }, { status: 400 });
     }
 
-    const matLimpa = matricula && matricula.trim() ? matricula.trim() : null;
+    const codigoLimpo = matricula && matricula.trim() ? matricula.trim() : null;
 
     await env.DB.prepare(`
       INSERT INTO agentes (nome, matricula, ativo) VALUES (?, ?, 1)
-    `).bind(nome.trim(), matLimpa).run();
+    `).bind(nome.trim(), codigoLimpo).run();
 
     return Response.json({ sucesso: true, mensagem: "Agente cadastrado com sucesso." });
   } catch (err) {
     if (err.message && err.message.includes("UNIQUE")) {
-      return Response.json({ erro: "Já existe um agente cadastrado com essa matrícula." }, { status: 409 });
+      return Response.json({ erro: "Já existe um agente cadastrado com esse código de agente." }, { status: 409 });
     }
     return Response.json({ erro: "Erro ao salvar agente", detalhe: err.message }, { status: 500 });
   }

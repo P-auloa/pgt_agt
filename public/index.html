@@ -50,7 +50,7 @@
       gap: 8px;
     }
 
-    input[type="month"], input[type="text"], input[type="number"], input[type="password"], select {
+    input[type="month"], input[type="date"], input[type="text"], input[type="number"], input[type="password"], select {
       padding: 8px 12px;
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -77,6 +77,11 @@
     .btn-outline { background: var(--surface); border: 1px solid var(--border); color: var(--text); }
     .btn-danger { background: var(--red-bg); color: var(--red-text); }
     .btn-sm { padding: 6px 10px; font-size: 0.82rem; }
+
+    /* Oculta controles administrativos quando o Modo Admin está desativado */
+    body:not(.is-admin) .admin-only {
+      display: none !important;
+    }
 
     .cards {
       display: grid;
@@ -231,12 +236,12 @@
     </section>
 
     <div class="section-header">
-      <h2>Mensalidades dos Agentes</h2>
-      <button class="btn-primary btn-sm" onclick="abrirModalAgente()">+ Novo Agente</button>
+      <h2>Coleta dos Agentes</h2>
+      <button class="btn-primary btn-sm admin-only" onclick="abrirModalAgente()">+ Novo Agente</button>
     </div>
 
     <div class="toolbar">
-      <input type="text" id="busca-input" placeholder="Buscar por nome ou matrícula..." />
+      <input type="text" id="busca-input" placeholder="Buscar por nome ou código de agente..." />
       <select id="filtro-status" aria-label="Filtrar por status">
         <option value="todos">Todos</option>
         <option value="pagos">Pagos</option>
@@ -251,7 +256,7 @@
             <th>Agente</th>
             <th>Status</th>
             <th>Valor / Detalhes</th>
-            <th>Ações</th>
+            <th class="admin-only">Ações</th>
           </tr>
         </thead>
         <tbody id="tabela-agentes">
@@ -262,7 +267,7 @@
 
     <div class="section-header">
       <h2>Despesas do Mês (<span id="label-mes-despesa"></span>)</h2>
-      <button class="btn-dark btn-sm" onclick="abrirModalDespesa()">+ Nova Despesa</button>
+      <button class="btn-dark btn-sm admin-only" onclick="abrirModalDespesa()">+ Nova Despesa</button>
     </div>
 
     <div class="table-wrap">
@@ -271,7 +276,7 @@
           <tr>
             <th>Descrição</th>
             <th>Valor</th>
-            <th>Ação</th>
+            <th class="admin-only">Ação</th>
           </tr>
         </thead>
         <tbody id="tabela-despesas">
@@ -289,15 +294,11 @@
         <input type="hidden" id="pag-agente-id" />
         <div class="form-group">
           <label for="pag-valor">Valor (R$)</label>
-          <input type="number" id="pag-valor" step="0.01" min="0.01" value="20.00" required />
+          <input type="number" id="pag-valor" step="0.01" min="0.01" value="10.00" required />
         </div>
         <div class="form-group">
           <label for="pag-obs">Observação (opcional)</label>
           <input type="text" id="pag-obs" placeholder="Ex: Pix enviado dia 10" />
-        </div>
-        <div class="form-group token-field">
-          <label for="pag-token">Senha de Administrador</label>
-          <input type="password" id="pag-token" placeholder="Digite o ADMIN_TOKEN" />
         </div>
         <div class="modal-actions">
           <button type="button" class="btn-outline" onclick="fecharModais()">Cancelar</button>
@@ -317,12 +318,8 @@
           <input type="text" id="agente-nome" placeholder="Ex: Agente Oliveira" required />
         </div>
         <div class="form-group">
-          <label for="agente-matricula">Matrícula (opcional)</label>
+          <label for="agente-matricula">Código de agente (opcional)</label>
           <input type="text" id="agente-matricula" placeholder="Ex: 314" />
-        </div>
-        <div class="form-group token-field">
-          <label for="agente-token">Senha de Administrador</label>
-          <input type="password" id="agente-token" placeholder="Digite o ADMIN_TOKEN" />
         </div>
         <div class="modal-actions">
           <button type="button" class="btn-outline" onclick="fecharModais()">Cancelar</button>
@@ -345,9 +342,9 @@
           <label for="desp-valor">Valor (R$)</label>
           <input type="number" id="desp-valor" step="0.01" min="0.01" placeholder="48.00" required />
         </div>
-        <div class="form-group token-field">
-          <label for="desp-token">Senha de Administrador</label>
-          <input type="password" id="desp-token" placeholder="Digite o ADMIN_TOKEN" />
+        <div class="form-group">
+          <label for="desp-data">Data da despesa</label>
+          <input type="date" id="desp-data" required />
         </div>
         <div class="modal-actions">
           <button type="button" class="btn-outline" onclick="fecharModais()">Cancelar</button>
@@ -362,7 +359,7 @@
     <div class="modal">
       <h2>Acesso Administrativo</h2>
       <p class="subtext" style="margin-bottom: 12px;">
-        A senha fica salva apenas nesta aba enquanto estiver aberta.
+        Ative o modo administrador para liberar os botões de baixa, cadastro e despesas nesta aba.
       </p>
       <div class="form-group">
         <label for="admin-token-input">Senha (ADMIN_TOKEN)</label>
@@ -371,14 +368,14 @@
       <div class="modal-actions">
         <button type="button" class="btn-danger" onclick="limparToken()">Sair</button>
         <button type="button" class="btn-outline" onclick="fecharModais()">Fechar</button>
-        <button type="button" class="btn-dark" onclick="salvarToken()">Salvar</button>
+        <button type="button" class="btn-dark" onclick="salvarToken()">Ativar</button>
       </div>
     </div>
   </div>
 
   <script>
     const state = {
-      competencia: new Date().toISOString().slice(0, 7),
+      competencia: new Date().toLocaleDateString("en-CA").slice(0, 7),
       agentes: [],
       despesas: [],
       token: sessionStorage.getItem("admin_token") || ""
@@ -400,6 +397,16 @@
       });
     }
 
+    function formatarDataBr(dataStr) {
+      if (!dataStr) return "";
+      const apenasData = String(dataStr).slice(0, 10);
+      const partes = apenasData.split("-");
+      if (partes.length === 3) {
+        return `${partes[2]}/${partes[1]}/${partes[0]}`;
+      }
+      return dataStr;
+    }
+
     function mostrarMensagem(texto, tipo = "info") {
       elFeedback.textContent = texto;
       elFeedback.className = `status-msg ${tipo}`;
@@ -409,12 +416,11 @@
     }
 
     function atualizarEstadoAdmin() {
+      const ativo = Boolean(state.token);
+      document.body.classList.toggle("is-admin", ativo);
       const btn = document.getElementById("btn-admin-status");
-      btn.textContent = state.token ? "Admin Ativo" : "Modo Admin";
-      btn.className = state.token ? "btn-dark" : "btn-outline";
-      document.querySelectorAll(".token-field").forEach(el => {
-        el.style.display = state.token ? "none" : "block";
-      });
+      btn.textContent = ativo ? "Admin Ativo" : "Modo Admin";
+      btn.className = ativo ? "btn-dark" : "btn-outline";
     }
 
     function escaparHtml(str) {
@@ -429,17 +435,16 @@
       return String(str).replace(/'/g, "\\'").replace(/"/g, "&quot;");
     }
 
-    async function apiPost(endpoint, payload, tokenInput) {
-      const tokenUsado = state.token || (tokenInput ? tokenInput.trim() : "");
-      if (!tokenUsado) {
-        throw new Error("Informe a senha de administrador.");
+    async function apiPost(endpoint, payload) {
+      if (!state.token) {
+        throw new Error("Ative o Modo Admin primeiro.");
       }
 
       const resp = await fetch(endpoint, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${tokenUsado}`
+          "Authorization": `Bearer ${state.token}`
         },
         body: JSON.stringify(payload)
       });
@@ -450,15 +455,11 @@
           state.token = "";
           sessionStorage.removeItem("admin_token");
           atualizarEstadoAdmin();
+          throw new Error("Senha de administrador incorreta. Modo Admin desativado.");
         }
         throw new Error(dados.erro || "Falha ao processar operação.");
       }
 
-      if (!state.token && tokenUsado) {
-        state.token = tokenUsado;
-        sessionStorage.setItem("admin_token", tokenUsado);
-        atualizarEstadoAdmin();
-      }
       return dados;
     }
 
@@ -529,11 +530,11 @@
           <tr>
             <td>
               <strong>${escaparHtml(a.nome)}</strong>
-              ${a.matricula ? `<span class="subtext">Mat. ${escaparHtml(a.matricula)}</span>` : ""}
+              ${a.matricula ? `<span class="subtext">Cód. ${escaparHtml(a.matricula)}</span>` : ""}
             </td>
             <td>${badge}</td>
             <td>${detalhes}</td>
-            <td>
+            <td class="admin-only">
               <div class="actions-cell">
                 ${botaoPag}
                 <button class="btn-outline btn-sm" title="Remover agente" onclick="inativarAgente(${a.id}, '${escaparAttr(a.nome)}')">Remover</button>
@@ -554,10 +555,10 @@
         <tr>
           <td>
             <strong>${escaparHtml(d.descricao)}</strong>
-            <span class="subtext">${d.data_despesa}</span>
+            <span class="subtext">${formatarDataBr(d.data_despesa)}</span>
           </td>
           <td><strong>${formatarMoeda(d.valor_centavos)}</strong></td>
-          <td>
+          <td class="admin-only">
             <button class="btn-danger btn-sm" onclick="excluirDespesa(${d.id}, '${escaparAttr(d.descricao)}')">Excluir</button>
           </td>
         </tr>
@@ -565,7 +566,6 @@
     }
 
     function abrirModal(id) {
-      atualizarEstadoAdmin();
       if (id === "modal-token") {
         document.getElementById("admin-token-input").value = state.token;
       }
@@ -579,6 +579,7 @@
     function abrirModalPagamento(agenteId, nome) {
       document.getElementById("pag-agente-id").value = agenteId;
       document.getElementById("modal-pag-titulo").textContent = `Baixa: ${nome} (${state.competencia})`;
+      document.getElementById("pag-valor").value = "10.00";
       document.getElementById("pag-obs").value = "";
       abrirModal("modal-pagamento");
     }
@@ -591,6 +592,7 @@
     function abrirModalDespesa() {
       document.getElementById("form-despesa").reset();
       document.getElementById("modal-desp-titulo").textContent = `Lançar Despesa (${state.competencia})`;
+      document.getElementById("desp-data").value = new Date().toLocaleDateString("en-CA");
       abrirModal("modal-despesa");
     }
 
@@ -599,7 +601,7 @@
       state.token = val;
       if (val) {
         sessionStorage.setItem("admin_token", val);
-        mostrarMensagem("Senha salva para esta sessão.", "info");
+        mostrarMensagem("Modo administrador ativado.", "info");
       } else {
         sessionStorage.removeItem("admin_token");
       }
@@ -612,12 +614,7 @@
       sessionStorage.removeItem("admin_token");
       atualizarEstadoAdmin();
       fecharModais();
-      mostrarMensagem("Sessão administrativa encerrada.", "info");
-    }
-
-    function obterSenhaParaAcao(mensagemPrompt) {
-      if (state.token) return state.token;
-      return prompt(mensagemPrompt);
+      mostrarMensagem("Modo administrador desativado.", "info");
     }
 
     document.getElementById("form-pagamento").addEventListener("submit", async (e) => {
@@ -629,7 +626,7 @@
           valor_centavos: Math.round(parseFloat(document.getElementById("pag-valor").value) * 100),
           observacao: document.getElementById("pag-obs").value.trim() || null,
           acao: "pagar"
-        }, document.getElementById("pag-token").value);
+        });
 
         fecharModais();
         mostrarMensagem("Pagamento registrado.", "info");
@@ -646,7 +643,7 @@
           acao: "criar",
           nome: document.getElementById("agente-nome").value,
           matricula: document.getElementById("agente-matricula").value
-        }, document.getElementById("agente-token").value);
+        });
 
         fecharModais();
         mostrarMensagem("Agente cadastrado.", "info");
@@ -663,8 +660,9 @@
           acao: "criar",
           competencia: state.competencia,
           descricao: document.getElementById("desp-descricao").value,
-          valor_centavos: Math.round(parseFloat(document.getElementById("desp-valor").value) * 100)
-        }, document.getElementById("desp-token").value);
+          valor_centavos: Math.round(parseFloat(document.getElementById("desp-valor").value) * 100),
+          data_despesa: document.getElementById("desp-data").value
+        });
 
         fecharModais();
         mostrarMensagem("Despesa lançada.", "info");
@@ -675,16 +673,14 @@
     });
 
     async function estornarPagamento(agenteId, nome) {
-      const senha = obterSenhaParaAcao(`Digite a senha de admin para estornar ${nome}:`);
-      if (!senha) return;
-      if (state.token && !confirm(`Confirmar estorno de ${nome} em ${state.competencia}?`)) return;
+      if (!confirm(`Confirmar estorno de ${nome} em ${state.competencia}?`)) return;
 
       try {
         await apiPost("/api/pagamento", {
           agente_id: agenteId,
           competencia: state.competencia,
           acao: "estornar"
-        }, senha);
+        });
         mostrarMensagem("Pagamento estornado.", "info");
         await carregarResumo();
       } catch (err) {
@@ -693,12 +689,10 @@
     }
 
     async function inativarAgente(agenteId, nome) {
-      const senha = obterSenhaParaAcao(`Digite a senha de admin para remover ${nome}:`);
-      if (!senha) return;
-      if (state.token && !confirm(`Remover ${nome} da lista ativa? (O histórico passado será mantido)`)) return;
+      if (!confirm(`Remover ${nome} da lista ativa? (O histórico passado será mantido)`)) return;
 
       try {
-        await apiPost("/api/agente", { acao: "inativar", id: agenteId }, senha);
+        await apiPost("/api/agente", { acao: "inativar", id: agenteId });
         mostrarMensagem("Agente removido da lista.", "info");
         await carregarResumo();
       } catch (err) {
@@ -707,12 +701,10 @@
     }
 
     async function excluirDespesa(despesaId, descricao) {
-      const senha = obterSenhaParaAcao(`Digite a senha de admin para excluir "${descricao}":`);
-      if (!senha) return;
-      if (state.token && !confirm(`Excluir a despesa "${descricao}"?`)) return;
+      if (!confirm(`Excluir a despesa "${descricao}"?`)) return;
 
       try {
-        await apiPost("/api/despesa", { acao: "excluir", id: despesaId }, senha);
+        await apiPost("/api/despesa", { acao: "excluir", id: despesaId });
         mostrarMensagem("Despesa excluída.", "info");
         await carregarResumo();
       } catch (err) {

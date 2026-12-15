@@ -11,7 +11,7 @@ export async function onRequestPost({ request, env }) {
     return Response.json({ erro: "JSON inválido." }, { status: 400 });
   }
 
-  const { acao = "criar", id, competencia, descricao, valor_centavos } = body;
+  const { acao = "criar", id, competencia, descricao, valor_centavos, data_despesa } = body;
 
   try {
     if (acao === "excluir") {
@@ -28,10 +28,14 @@ export async function onRequestPost({ request, env }) {
       return Response.json({ erro: "Informe um valor válido maior que zero." }, { status: 400 });
     }
 
+    const dataValida = /^\d{4}-\d{2}-\d{2}$/.test(data_despesa)
+      ? data_despesa
+      : new Date().toISOString().slice(0, 10);
+
     await env.DB.prepare(`
       INSERT INTO despesas (competencia, descricao, valor_centavos, data_despesa)
-      VALUES (?, ?, ?, datetime('now'))
-    `).bind(competencia, descricao.trim(), Math.round(valor_centavos)).run();
+      VALUES (?, ?, ?, ?)
+    `).bind(competencia, descricao.trim(), Math.round(valor_centavos), dataValida).run();
 
     return Response.json({ sucesso: true, mensagem: "Despesa registrada com sucesso." });
   } catch (err) {
