@@ -30,10 +30,7 @@
       padding: 16px;
     }
 
-    .container {
-      max-width: 920px;
-      margin: 0 auto;
-    }
+    .container { max-width: 920px; margin: 0 auto; }
 
     header {
       display: flex;
@@ -44,15 +41,13 @@
       margin-bottom: 20px;
     }
 
-    header h1 {
-      font-size: 1.35rem;
-      font-weight: 700;
-    }
+    header h1 { font-size: 1.35rem; font-weight: 700; }
 
     .header-controls {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
 
     input[type="month"], input[type="text"], input[type="number"], input[type="password"], select {
@@ -104,11 +99,18 @@
       letter-spacing: 0.04em;
     }
 
-    .card-value {
-      font-size: 1.5rem;
-      font-weight: 700;
-      margin-top: 4px;
+    .card-value { font-size: 1.5rem; font-weight: 700; margin-top: 4px; }
+
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin: 24px 0 12px;
     }
+
+    .section-header h2 { font-size: 1.1rem; }
 
     .toolbar {
       display: flex;
@@ -117,10 +119,7 @@
       margin-bottom: 14px;
     }
 
-    .toolbar input[type="text"] {
-      flex: 1;
-      min-width: 200px;
-    }
+    .toolbar input[type="text"] { flex: 1; min-width: 200px; }
 
     .table-wrap {
       background: var(--surface);
@@ -129,11 +128,7 @@
       overflow-x: auto;
     }
 
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      text-align: left;
-    }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
 
     th, td {
       padding: 12px 14px;
@@ -150,6 +145,8 @@
 
     tr:last-child td { border-bottom: none; }
 
+    .actions-cell { display: flex; gap: 6px; flex-wrap: wrap; }
+
     .badge {
       display: inline-block;
       padding: 3px 9px;
@@ -161,11 +158,7 @@
     .badge-pago { background: var(--green-bg); color: var(--green-text); }
     .badge-pendente { background: var(--red-bg); color: var(--red-text); }
 
-    .subtext {
-      display: block;
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
+    .subtext { display: block; font-size: 0.78rem; color: var(--muted); }
 
     .status-msg {
       padding: 12px;
@@ -178,7 +171,6 @@
     .status-msg.error { display: block; background: var(--red-bg); color: var(--red-text); }
     .status-msg.info { display: block; background: #e0f2fe; color: #075985; }
 
-    /* Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -201,32 +193,11 @@
       box-shadow: 0 10px 25px rgba(0,0,0,0.15);
     }
 
-    .modal h2 {
-      font-size: 1.1rem;
-      margin-bottom: 12px;
-    }
-
-    .form-group {
-      margin-bottom: 12px;
-    }
-
-    .form-group label {
-      display: block;
-      font-size: 0.85rem;
-      font-weight: 600;
-      margin-bottom: 4px;
-    }
-
-    .form-group input {
-      width: 100%;
-    }
-
-    .modal-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-      margin-top: 16px;
-    }
+    .modal h2 { font-size: 1.1rem; margin-bottom: 12px; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; }
+    .form-group input { width: 100%; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
   </style>
 </head>
 <body>
@@ -238,7 +209,7 @@
       </div>
       <div class="header-controls">
         <input type="month" id="competencia-input" aria-label="Mês de referência" />
-        <button class="btn-outline" id="btn-admin-status" onclick="abrirModalToken()">Modo Admin</button>
+        <button class="btn-outline" id="btn-admin-status" onclick="abrirModal('modal-token')">Modo Admin</button>
       </div>
     </header>
 
@@ -259,6 +230,11 @@
       </div>
     </section>
 
+    <div class="section-header">
+      <h2>Mensalidades dos Agentes</h2>
+      <button class="btn-primary btn-sm" onclick="abrirModalAgente()">+ Novo Agente</button>
+    </div>
+
     <div class="toolbar">
       <input type="text" id="busca-input" placeholder="Buscar por nome ou matrícula..." />
       <select id="filtro-status" aria-label="Filtrar por status">
@@ -275,7 +251,7 @@
             <th>Agente</th>
             <th>Status</th>
             <th>Valor / Detalhes</th>
-            <th>Ação</th>
+            <th>Ações</th>
           </tr>
         </thead>
         <tbody id="tabela-agentes">
@@ -283,12 +259,32 @@
         </tbody>
       </table>
     </div>
+
+    <div class="section-header">
+      <h2>Despesas do Mês (<span id="label-mes-despesa"></span>)</h2>
+      <button class="btn-dark btn-sm" onclick="abrirModalDespesa()">+ Nova Despesa</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Descrição</th>
+            <th>Valor</th>
+            <th>Ação</th>
+          </tr>
+        </thead>
+        <tbody id="tabela-despesas">
+          <tr><td colspan="3">Carregando...</td></tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 
-  <!-- Modal de Baixa / Pagamento -->
+  <!-- Modal Pagamento -->
   <div class="modal-backdrop" id="modal-pagamento">
     <div class="modal">
-      <h2 id="modal-titulo">Registrar Pagamento</h2>
+      <h2 id="modal-pag-titulo">Registrar Pagamento</h2>
       <form id="form-pagamento">
         <input type="hidden" id="pag-agente-id" />
         <div class="form-group">
@@ -299,31 +295,81 @@
           <label for="pag-obs">Observação (opcional)</label>
           <input type="text" id="pag-obs" placeholder="Ex: Pix enviado dia 10" />
         </div>
-        <div class="form-group" id="grupo-token-modal">
+        <div class="form-group token-field">
           <label for="pag-token">Senha de Administrador</label>
           <input type="password" id="pag-token" placeholder="Digite o ADMIN_TOKEN" />
         </div>
         <div class="modal-actions">
           <button type="button" class="btn-outline" onclick="fecharModais()">Cancelar</button>
-          <button type="submit" class="btn-primary" id="btn-salvar-pag">Confirmar Baixa</button>
+          <button type="submit" class="btn-primary">Confirmar Baixa</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Modal de Autenticação Admin -->
+  <!-- Modal Novo Agente -->
+  <div class="modal-backdrop" id="modal-agente">
+    <div class="modal">
+      <h2>Cadastrar Novo Agente</h2>
+      <form id="form-agente">
+        <div class="form-group">
+          <label for="agente-nome">Nome completo</label>
+          <input type="text" id="agente-nome" placeholder="Ex: Agente Oliveira" required />
+        </div>
+        <div class="form-group">
+          <label for="agente-matricula">Matrícula (opcional)</label>
+          <input type="text" id="agente-matricula" placeholder="Ex: 314" />
+        </div>
+        <div class="form-group token-field">
+          <label for="agente-token">Senha de Administrador</label>
+          <input type="password" id="agente-token" placeholder="Digite o ADMIN_TOKEN" />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-outline" onclick="fecharModais()">Cancelar</button>
+          <button type="submit" class="btn-primary">Salvar Agente</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Nova Despesa -->
+  <div class="modal-backdrop" id="modal-despesa">
+    <div class="modal">
+      <h2 id="modal-desp-titulo">Lançar Despesa</h2>
+      <form id="form-despesa">
+        <div class="form-group">
+          <label for="desp-descricao">Descrição da saída</label>
+          <input type="text" id="desp-descricao" placeholder="Ex: 4 garrafões de água mineral 20L" required />
+        </div>
+        <div class="form-group">
+          <label for="desp-valor">Valor (R$)</label>
+          <input type="number" id="desp-valor" step="0.01" min="0.01" placeholder="48.00" required />
+        </div>
+        <div class="form-group token-field">
+          <label for="desp-token">Senha de Administrador</label>
+          <input type="password" id="desp-token" placeholder="Digite o ADMIN_TOKEN" />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-outline" onclick="fecharModais()">Cancelar</button>
+          <button type="submit" class="btn-dark">Registrar Despesa</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Token Admin -->
   <div class="modal-backdrop" id="modal-token">
     <div class="modal">
       <h2>Acesso Administrativo</h2>
       <p class="subtext" style="margin-bottom: 12px;">
-        A senha fica salva apenas nesta aba do navegador enquanto estiver aberta.
+        A senha fica salva apenas nesta aba enquanto estiver aberta.
       </p>
       <div class="form-group">
         <label for="admin-token-input">Senha (ADMIN_TOKEN)</label>
         <input type="password" id="admin-token-input" placeholder="Cole sua senha de administrador" />
       </div>
       <div class="modal-actions">
-        <button type="button" class="btn-danger" onclick="limparToken()">Sair do Admin</button>
+        <button type="button" class="btn-danger" onclick="limparToken()">Sair</button>
         <button type="button" class="btn-outline" onclick="fecharModais()">Fechar</button>
         <button type="button" class="btn-dark" onclick="salvarToken()">Salvar</button>
       </div>
@@ -334,13 +380,15 @@
     const state = {
       competencia: new Date().toISOString().slice(0, 7),
       agentes: [],
+      despesas: [],
       token: sessionStorage.getItem("admin_token") || ""
     };
 
     const elCompetencia = document.getElementById("competencia-input");
     const elBusca = document.getElementById("busca-input");
     const elFiltro = document.getElementById("filtro-status");
-    const elTabela = document.getElementById("tabela-agentes");
+    const elTabelaAgentes = document.getElementById("tabela-agentes");
+    const elTabelaDespesas = document.getElementById("tabela-despesas");
     const elFeedback = document.getElementById("feedback");
 
     elCompetencia.value = state.competencia;
@@ -360,42 +408,86 @@
       }
     }
 
-    function atualizarBotaoAdmin() {
+    function atualizarEstadoAdmin() {
       const btn = document.getElementById("btn-admin-status");
-      if (state.token) {
-        btn.textContent = "Admin Ativo";
-        btn.className = "btn-dark";
-      } else {
-        btn.textContent = "Modo Admin";
-        btn.className = "btn-outline";
+      btn.textContent = state.token ? "Admin Ativo" : "Modo Admin";
+      btn.className = state.token ? "btn-dark" : "btn-outline";
+      document.querySelectorAll(".token-field").forEach(el => {
+        el.style.display = state.token ? "none" : "block";
+      });
+    }
+
+    function escaparHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function escaparAttr(str) {
+      return String(str).replace(/'/g, "\\'").replace(/"/g, "&quot;");
+    }
+
+    async function apiPost(endpoint, payload, tokenInput) {
+      const tokenUsado = state.token || (tokenInput ? tokenInput.trim() : "");
+      if (!tokenUsado) {
+        throw new Error("Informe a senha de administrador.");
       }
+
+      const resp = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${tokenUsado}`
+        },
+        body: JSON.stringify(payload)
+      });
+
+      const dados = await resp.json();
+      if (!resp.ok) {
+        if (resp.status === 401) {
+          state.token = "";
+          sessionStorage.removeItem("admin_token");
+          atualizarEstadoAdmin();
+        }
+        throw new Error(dados.erro || "Falha ao processar operação.");
+      }
+
+      if (!state.token && tokenUsado) {
+        state.token = tokenUsado;
+        sessionStorage.setItem("admin_token", tokenUsado);
+        atualizarEstadoAdmin();
+      }
+      return dados;
     }
 
     async function carregarResumo() {
-      elTabela.innerHTML = '<tr><td colspan="4">Carregando dados...</td></tr>';
-      elFeedback.className = "status-msg";
+      document.getElementById("label-mes-despesa").textContent = state.competencia;
+      elTabelaAgentes.innerHTML = '<tr><td colspan="4">Carregando...</td></tr>';
+      elTabelaDespesas.innerHTML = '<tr><td colspan="3">Carregando...</td></tr>';
 
       try {
         const resp = await fetch(`/api/resumo?competencia=${encodeURIComponent(state.competencia)}`);
         const dados = await resp.json();
-
-        if (!resp.ok) {
-          throw new Error(dados.erro || "Erro ao buscar resumo.");
-        }
+        if (!resp.ok) throw new Error(dados.erro || "Erro ao buscar resumo.");
 
         document.getElementById("val-arrecadado").textContent = formatarMoeda(dados.resumo.arrecadado_mes_centavos);
         document.getElementById("val-gasto").textContent = formatarMoeda(dados.resumo.gasto_mes_centavos);
         document.getElementById("val-saldo").textContent = formatarMoeda(dados.resumo.saldo_caixa_centavos);
 
         state.agentes = dados.agentes || [];
-        renderizarTabela();
+        state.despesas = dados.despesas || [];
+        renderizarAgentes();
+        renderizarDespesas();
       } catch (err) {
-        elTabela.innerHTML = '<tr><td colspan="4">Falha ao carregar registros.</td></tr>';
+        elTabelaAgentes.innerHTML = '<tr><td colspan="4">Falha ao carregar registros.</td></tr>';
+        elTabelaDespesas.innerHTML = '<tr><td colspan="3">Falha ao carregar despesas.</td></tr>';
         mostrarMensagem(err.message, "error");
       }
     }
 
-    function renderizarTabela() {
+    function renderizarAgentes() {
       const termo = elBusca.value.trim().toLowerCase();
       const statusFiltro = elFiltro.value;
 
@@ -414,11 +506,11 @@
       });
 
       if (filtrados.length === 0) {
-        elTabela.innerHTML = '<tr><td colspan="4">Nenhum agente encontrado para este filtro.</td></tr>';
+        elTabelaAgentes.innerHTML = '<tr><td colspan="4">Nenhum agente encontrado.</td></tr>';
         return;
       }
 
-      elTabela.innerHTML = filtrados.map(a => {
+      elTabelaAgentes.innerHTML = filtrados.map(a => {
         const pago = a.pago === 1;
         const badge = pago
           ? '<span class="badge badge-pago">Pago</span>'
@@ -429,7 +521,7 @@
              <span class="subtext">${a.observacao ? escaparHtml(a.observacao) : "Confirmado"}</span>`
           : '<span class="subtext">—</span>';
 
-        const botaoAcao = pago
+        const botaoPag = pago
           ? `<button class="btn-danger btn-sm" onclick="estornarPagamento(${a.id}, '${escaparAttr(a.nome)}')">Estornar</button>`
           : `<button class="btn-primary btn-sm" onclick="abrirModalPagamento(${a.id}, '${escaparAttr(a.nome)}')">Dar baixa</button>`;
 
@@ -441,40 +533,65 @@
             </td>
             <td>${badge}</td>
             <td>${detalhes}</td>
-            <td>${botaoAcao}</td>
+            <td>
+              <div class="actions-cell">
+                ${botaoPag}
+                <button class="btn-outline btn-sm" title="Remover agente" onclick="inativarAgente(${a.id}, '${escaparAttr(a.nome)}')">Remover</button>
+              </div>
+            </td>
           </tr>
         `;
       }).join("");
     }
 
-    function escaparHtml(str) {
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+    function renderizarDespesas() {
+      if (state.despesas.length === 0) {
+        elTabelaDespesas.innerHTML = '<tr><td colspan="3">Nenhuma despesa registrada neste mês.</td></tr>';
+        return;
+      }
+
+      elTabelaDespesas.innerHTML = state.despesas.map(d => `
+        <tr>
+          <td>
+            <strong>${escaparHtml(d.descricao)}</strong>
+            <span class="subtext">${d.data_despesa}</span>
+          </td>
+          <td><strong>${formatarMoeda(d.valor_centavos)}</strong></td>
+          <td>
+            <button class="btn-danger btn-sm" onclick="excluirDespesa(${d.id}, '${escaparAttr(d.descricao)}')">Excluir</button>
+          </td>
+        </tr>
+      `).join("");
     }
 
-    function escaparAttr(str) {
-      return String(str).replace(/'/g, "\\'").replace(/"/g, "&quot;");
+    function abrirModal(id) {
+      atualizarEstadoAdmin();
+      if (id === "modal-token") {
+        document.getElementById("admin-token-input").value = state.token;
+      }
+      document.getElementById(id).classList.add("open");
+    }
+
+    function fecharModais() {
+      document.querySelectorAll(".modal-backdrop").forEach(m => m.classList.remove("open"));
     }
 
     function abrirModalPagamento(agenteId, nome) {
       document.getElementById("pag-agente-id").value = agenteId;
-      document.getElementById("modal-titulo").textContent = `Baixa: ${nome} (${state.competencia})`;
+      document.getElementById("modal-pag-titulo").textContent = `Baixa: ${nome} (${state.competencia})`;
       document.getElementById("pag-obs").value = "";
-      document.getElementById("grupo-token-modal").style.display = state.token ? "none" : "block";
-      document.getElementById("modal-pagamento").classList.add("open");
+      abrirModal("modal-pagamento");
     }
 
-    function abrirModalToken() {
-      document.getElementById("admin-token-input").value = state.token;
-      document.getElementById("modal-token").classList.add("open");
+    function abrirModalAgente() {
+      document.getElementById("form-agente").reset();
+      abrirModal("modal-agente");
     }
 
-    function fecharModais() {
-      document.getElementById("modal-pagamento").classList.remove("open");
-      document.getElementById("modal-token").classList.remove("open");
+    function abrirModalDespesa() {
+      document.getElementById("form-despesa").reset();
+      document.getElementById("modal-desp-titulo").textContent = `Lançar Despesa (${state.competencia})`;
+      abrirModal("modal-despesa");
     }
 
     function salvarToken() {
@@ -486,106 +603,117 @@
       } else {
         sessionStorage.removeItem("admin_token");
       }
-      atualizarBotaoAdmin();
+      atualizarEstadoAdmin();
       fecharModais();
     }
 
     function limparToken() {
       state.token = "";
       sessionStorage.removeItem("admin_token");
-      atualizarBotaoAdmin();
+      atualizarEstadoAdmin();
       fecharModais();
       mostrarMensagem("Sessão administrativa encerrada.", "info");
     }
 
-    async function enviarRequisicaoPagamento(payload, tokenUsado) {
-      const resp = await fetch("/api/pagamento", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${tokenUsado}`
-        },
-        body: JSON.stringify(payload)
-      });
-
-      const dados = await resp.json();
-      if (!resp.ok) {
-        if (resp.status === 401) {
-          state.token = "";
-          sessionStorage.removeItem("admin_token");
-          atualizarBotaoAdmin();
-        }
-        throw new Error(dados.erro || "Falha ao processar operação.");
-      }
-      return dados;
+    function obterSenhaParaAcao(mensagemPrompt) {
+      if (state.token) return state.token;
+      return prompt(mensagemPrompt);
     }
 
     document.getElementById("form-pagamento").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const btn = document.getElementById("btn-salvar-pag");
-      const tokenInput = document.getElementById("pag-token").value.trim();
-      const tokenFinal = state.token || tokenInput;
-
-      if (!tokenFinal) {
-        alert("Informe a senha de administrador.");
-        return;
-      }
-
-      const valorReais = parseFloat(document.getElementById("pag-valor").value);
-      const valorCentavos = Math.round(valorReais * 100);
-
-      btn.disabled = true;
-      btn.textContent = "Salvando...";
-
       try {
-        await enviarRequisicaoPagamento({
+        await apiPost("/api/pagamento", {
           agente_id: Number(document.getElementById("pag-agente-id").value),
           competencia: state.competencia,
-          valor_centavos: valorCentavos,
+          valor_centavos: Math.round(parseFloat(document.getElementById("pag-valor").value) * 100),
           observacao: document.getElementById("pag-obs").value.trim() || null,
           acao: "pagar"
-        }, tokenFinal);
-
-        if (!state.token && tokenInput) {
-          state.token = tokenInput;
-          sessionStorage.setItem("admin_token", tokenInput);
-          atualizarBotaoAdmin();
-        }
+        }, document.getElementById("pag-token").value);
 
         fecharModais();
-        mostrarMensagem("Pagamento registrado com sucesso.", "info");
+        mostrarMensagem("Pagamento registrado.", "info");
         await carregarResumo();
       } catch (err) {
         alert(err.message);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Confirmar Baixa";
+      }
+    });
+
+    document.getElementById("form-agente").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await apiPost("/api/agente", {
+          acao: "criar",
+          nome: document.getElementById("agente-nome").value,
+          matricula: document.getElementById("agente-matricula").value
+        }, document.getElementById("agente-token").value);
+
+        fecharModais();
+        mostrarMensagem("Agente cadastrado.", "info");
+        await carregarResumo();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    document.getElementById("form-despesa").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await apiPost("/api/despesa", {
+          acao: "criar",
+          competencia: state.competencia,
+          descricao: document.getElementById("desp-descricao").value,
+          valor_centavos: Math.round(parseFloat(document.getElementById("desp-valor").value) * 100)
+        }, document.getElementById("desp-token").value);
+
+        fecharModais();
+        mostrarMensagem("Despesa lançada.", "info");
+        await carregarResumo();
+      } catch (err) {
+        alert(err.message);
       }
     });
 
     async function estornarPagamento(agenteId, nome) {
-      let tokenFinal = state.token;
-      if (!tokenFinal) {
-        tokenFinal = prompt(`Digite a senha de administrador para estornar ${nome}:`);
-        if (!tokenFinal) return;
-      } else if (!confirm(`Confirmar estorno do pagamento de ${nome} em ${state.competencia}?`)) {
-        return;
-      }
+      const senha = obterSenhaParaAcao(`Digite a senha de admin para estornar ${nome}:`);
+      if (!senha) return;
+      if (state.token && !confirm(`Confirmar estorno de ${nome} em ${state.competencia}?`)) return;
 
       try {
-        await enviarRequisicaoPagamento({
+        await apiPost("/api/pagamento", {
           agente_id: agenteId,
           competencia: state.competencia,
           acao: "estornar"
-        }, tokenFinal.trim());
-
-        if (!state.token) {
-          state.token = tokenFinal.trim();
-          sessionStorage.setItem("admin_token", state.token);
-          atualizarBotaoAdmin();
-        }
-
+        }, senha);
         mostrarMensagem("Pagamento estornado.", "info");
+        await carregarResumo();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    async function inativarAgente(agenteId, nome) {
+      const senha = obterSenhaParaAcao(`Digite a senha de admin para remover ${nome}:`);
+      if (!senha) return;
+      if (state.token && !confirm(`Remover ${nome} da lista ativa? (O histórico passado será mantido)`)) return;
+
+      try {
+        await apiPost("/api/agente", { acao: "inativar", id: agenteId }, senha);
+        mostrarMensagem("Agente removido da lista.", "info");
+        await carregarResumo();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    async function excluirDespesa(despesaId, descricao) {
+      const senha = obterSenhaParaAcao(`Digite a senha de admin para excluir "${descricao}":`);
+      if (!senha) return;
+      if (state.token && !confirm(`Excluir a despesa "${descricao}"?`)) return;
+
+      try {
+        await apiPost("/api/despesa", { acao: "excluir", id: despesaId }, senha);
+        mostrarMensagem("Despesa excluída.", "info");
         await carregarResumo();
       } catch (err) {
         alert(err.message);
@@ -599,10 +727,10 @@
       }
     });
 
-    elBusca.addEventListener("input", renderizarTabela);
-    elFiltro.addEventListener("change", renderizarTabela);
+    elBusca.addEventListener("input", renderizarAgentes);
+    elFiltro.addEventListener("change", renderizarAgentes);
 
-    atualizarBotaoAdmin();
+    atualizarEstadoAdmin();
     carregarResumo();
   </script>
 </body>
