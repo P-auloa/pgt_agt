@@ -13,6 +13,7 @@
       --border: #e2e8f0;
       --primary: #0f172a;
       --accent: #2563eb;
+      --pix: #0d9488;
       --green-bg: #dcfce7;
       --green-text: #166534;
       --red-bg: #fee2e2;
@@ -50,13 +51,14 @@
       gap: 8px;
     }
 
-    input[type="month"], input[type="date"], input[type="text"], input[type="number"], input[type="password"], select {
+    input[type="date"], input[type="text"], input[type="number"], input[type="password"], select, textarea {
       padding: 8px 12px;
       border: 1px solid var(--border);
       border-radius: 8px;
       background: var(--surface);
       color: var(--text);
       font-size: 0.95rem;
+      font-family: inherit;
     }
 
     button {
@@ -73,6 +75,7 @@
     button:disabled { opacity: 0.5; cursor: not-allowed; }
 
     .btn-primary { background: var(--accent); color: #fff; }
+    .btn-pix { background: var(--pix); color: #fff; }
     .btn-dark { background: var(--primary); color: #fff; }
     .btn-outline { background: var(--surface); border: 1px solid var(--border); color: var(--text); }
     .btn-danger { background: var(--red-bg); color: var(--red-text); }
@@ -201,8 +204,33 @@
     .modal h2 { font-size: 1.1rem; margin-bottom: 12px; }
     .form-group { margin-bottom: 12px; }
     .form-group label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; }
-    .form-group input { width: 100%; }
+    .form-group input, .form-group textarea { width: 100%; }
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+    .pix-qr-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      margin: 12px 0;
+    }
+
+    .pix-qr-wrap img {
+      width: 220px;
+      height: 220px;
+      display: block;
+    }
+
+    .pix-code-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.78rem;
+      resize: none;
+      background: #f8fafc;
+      word-break: break-all;
+    }
   </style>
 </head>
 <body>
@@ -213,7 +241,7 @@
         <span class="subtext" id="contagem-resumo">Carregando dados...</span>
       </div>
       <div class="header-controls">
-        <input type="month" id="competencia-input" aria-label="Mês de referência" />
+        <select id="competencia-input" aria-label="Mês de referência"></select>
         <button class="btn-outline" id="btn-admin-status" onclick="abrirModal('modal-token')">Modo Admin</button>
       </div>
     </header>
@@ -283,6 +311,26 @@
           <tr><td colspan="3">Carregando...</td></tr>
         </tbody>
       </table>
+    </div>
+  </div>
+
+  <!-- Modal Pix Copia e Cola + QR Code -->
+  <div class="modal-backdrop" id="modal-pix">
+    <div class="modal">
+      <h2 id="modal-pix-titulo">Pagar R$ 10,00 via Pix</h2>
+      <p class="subtext" id="modal-pix-sub">Escaneie o QR Code ou copie o código Pix abaixo e cole no app do seu banco.</p>
+      <div class="pix-qr-wrap">
+        <img id="pix-qr-img" src="" alt="QR Code Pix R$ 10,00" />
+      </div>
+      <div class="form-group">
+        <label for="pix-copia-cola">Pix Copia e Cola</label>
+        <textarea id="pix-copia-cola" class="pix-code-box" rows="3" readonly></textarea>
+      </div>
+      <p class="subtext" id="pix-info-txid"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn-outline" onclick="fecharModais()">Fechar</button>
+        <button type="button" class="btn-pix" id="btn-copiar-pix" onclick="copiarCodigoPix()">Copiar código Pix</button>
+      </div>
     </div>
   </div>
 
@@ -374,6 +422,19 @@
   </div>
 
   <script>
+    // =========================================================================
+    // CONFIGURAÇÃO DO PIX (SUBSTITUA PELOS SEUS DADOS)
+    // =========================================================================
+    const PIX_CONFIG = {
+      chave: "c4b8e4b9-9240-46d5-a022-4492ce2b2ece",
+      nome: "PAULO VICTOR LIMA DE ANDRADE",
+      cidade: "SANTAREM",
+      valor: 10.00
+    };
+
+
+    const MESES_ABREV = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+
     const state = {
       competencia: new Date().toLocaleDateString("en-CA").slice(0, 7),
       agentes: [],
@@ -388,7 +449,128 @@
     const elTabelaDespesas = document.getElementById("tabela-despesas");
     const elFeedback = document.getElementById("feedback");
 
-    elCompetencia.value = state.competencia;
+    // --- Geração de BR Code Pix (EMV) com CRC16-CCITT ---
+    function emvField(id, value) {
+      const str = String(value);
+      const len = String(str.length).padStart(2, "0");
+      return `${id}${len}${str}`;
+    }
+
+    function normalizarTextoPix(texto, maxLen) {
+      return String(texto || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-zA-Z0-9 ]/g, "")
+        .trim()
+        .toUpperCase()
+        .slice(0, maxLen);
+    }
+
+    function calcularCRC16(payload) {
+      let crc = 0xFFFF;
+      for (let i = 0; i < payload.length; i++) {
+        crc ^= payload.charCodeAt(i) << 8;
+        for (let j = 0; j < 8; j++) {
+          crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1);
+          crc &= 0xFFFF;
+        }
+      }
+      return crc.toString(16).toUpperCase().padStart(4, "0");
+    }
+
+    function gerarPixCopiaECola({ chave, nome, cidade, valor, txid = "***" }) {
+      const nomeLimpo = normalizarTextoPix(nome, 25) || "RECEBEDOR";
+      const cidadeLimpa = normalizarTextoPix(cidade, 15) || "SANTAREM";
+      const txidLimpo = String(txid).replace(/[^a-zA-Z0-9]/g, "").slice(0, 25) || "***";
+      const valorFmt = Number(valor).toFixed(2);
+
+      const merchantAccount =
+        emvField("00", "br.gov.bcb.pix") +
+        emvField("01", chave.trim());
+
+      const additionalData = emvField("05", txidLimpo);
+
+      const semCrc =
+        emvField("00", "01") +
+        emvField("26", merchantAccount) +
+        emvField("52", "0000") +
+        emvField("53", "986") +
+        emvField("54", valorFmt) +
+        emvField("58", "BR") +
+        emvField("59", nomeLimpo) +
+        emvField("60", cidadeLimpa) +
+        emvField("62", additionalData) +
+        "6304";
+
+      return semCrc + calcularCRC16(semCrc);
+    }
+
+    function abrirModalPix(agenteId, nome, matricula) {
+      const compLimpa = state.competencia.replace("-", "");
+      const codRef = matricula ? String(matricula).replace(/[^a-zA-Z0-9]/g, "") : String(agenteId);
+      const txid = `AGUA${compLimpa}${codRef}`.slice(0, 25);
+
+      const codigoPix = gerarPixCopiaECola({
+        chave: PIX_CONFIG.chave,
+        nome: PIX_CONFIG.nome,
+        cidade: PIX_CONFIG.cidade,
+        valor: PIX_CONFIG.valor,
+        txid
+      });
+
+      document.getElementById("modal-pix-titulo").textContent =
+        `Pagar R$ 10,00 — ${formatarCompetencia(state.competencia)}`;
+      document.getElementById("modal-pix-sub").textContent =
+        `${nome} · Escaneie o QR Code ou copie o código Pix abaixo para pagar no app do seu banco.`;
+      document.getElementById("pix-copia-cola").value = codigoPix;
+      document.getElementById("pix-qr-img").src =
+        `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=${encodeURIComponent(codigoPix)}`;
+      document.getElementById("pix-info-txid").textContent = `Identificador (txid): ${txid}`;
+
+      const btnCopiar = document.getElementById("btn-copiar-pix");
+      btnCopiar.textContent = "Copiar código Pix";
+
+      abrirModal("modal-pix");
+    }
+
+    async function copiarCodigoPix() {
+      const campo = document.getElementById("pix-copia-cola");
+      const btn = document.getElementById("btn-copiar-pix");
+
+      try {
+        await navigator.clipboard.writeText(campo.value);
+      } catch {
+        campo.select();
+        campo.setSelectionRange(0, 99999);
+        document.execCommand("copy");
+      }
+
+      btn.textContent = "Código copiado!";
+      setTimeout(() => { btn.textContent = "Copiar código Pix"; }, 2500);
+    }
+
+    function formatarCompetencia(comp) {
+      if (!comp || !/^\d{4}-\d{2}$/.test(comp)) return comp;
+      const [ano, mes] = comp.split("-");
+      return `${MESES_ABREV[Number(mes) - 1]}/${ano}`;
+    }
+
+    function popularSeletorCompetencia() {
+      const anoAtual = new Date().getFullYear();
+      const anoInicio = 2026;
+      const anoFim = Math.max(anoAtual, 2026) + 1;
+
+      let opcoes = "";
+      for (let ano = anoInicio; ano <= anoFim; ano++) {
+        for (let mes = 1; mes <= 12; mes++) {
+          const mm = String(mes).padStart(2, "0");
+          const valor = `${ano}-${mm}`;
+          opcoes += `<option value="${valor}">${formatarCompetencia(valor)}</option>`;
+        }
+      }
+      elCompetencia.innerHTML = opcoes;
+      elCompetencia.value = state.competencia;
+    }
 
     function formatarMoeda(centavos) {
       return (Number(centavos || 0) / 100).toLocaleString("pt-BR", {
@@ -464,7 +646,7 @@
     }
 
     async function carregarResumo() {
-      document.getElementById("label-mes-despesa").textContent = state.competencia;
+      document.getElementById("label-mes-despesa").textContent = formatarCompetencia(state.competencia);
       elTabelaAgentes.innerHTML = '<tr><td colspan="4">Carregando...</td></tr>';
       elTabelaDespesas.innerHTML = '<tr><td colspan="3">Carregando...</td></tr>';
 
@@ -494,7 +676,7 @@
 
       const pagosTotal = state.agentes.filter(a => a.pago === 1).length;
       document.getElementById("contagem-resumo").textContent =
-        `${pagosTotal} de ${state.agentes.length} agentes pagos em ${state.competencia}`;
+        `${pagosTotal} de ${state.agentes.length} agentes pagos em ${formatarCompetencia(state.competencia)}`;
 
       const filtrados = state.agentes.filter(a => {
         const bateTexto =
@@ -517,10 +699,12 @@
           ? '<span class="badge badge-pago">Pago</span>'
           : '<span class="badge badge-pendente">Pendente</span>';
 
+        const matAttr = a.matricula ? escaparAttr(a.matricula) : "";
+
         const detalhes = pago
           ? `<strong>${formatarMoeda(a.valor_centavos)}</strong>
              <span class="subtext">${a.observacao ? escaparHtml(a.observacao) : "Confirmado"}</span>`
-          : '<span class="subtext">—</span>';
+          : `<button class="btn-pix btn-sm" onclick="abrirModalPix(${a.id}, '${escaparAttr(a.nome)}', '${matAttr}')">Pagar R$ 10,00</button>`;
 
         const botaoPag = pago
           ? `<button class="btn-danger btn-sm" onclick="estornarPagamento(${a.id}, '${escaparAttr(a.nome)}')">Estornar</button>`
@@ -578,7 +762,7 @@
 
     function abrirModalPagamento(agenteId, nome) {
       document.getElementById("pag-agente-id").value = agenteId;
-      document.getElementById("modal-pag-titulo").textContent = `Baixa: ${nome} (${state.competencia})`;
+      document.getElementById("modal-pag-titulo").textContent = `Baixa: ${nome} (${formatarCompetencia(state.competencia)})`;
       document.getElementById("pag-valor").value = "10.00";
       document.getElementById("pag-obs").value = "";
       abrirModal("modal-pagamento");
@@ -591,7 +775,7 @@
 
     function abrirModalDespesa() {
       document.getElementById("form-despesa").reset();
-      document.getElementById("modal-desp-titulo").textContent = `Lançar Despesa (${state.competencia})`;
+      document.getElementById("modal-desp-titulo").textContent = `Lançar Despesa (${formatarCompetencia(state.competencia)})`;
       document.getElementById("desp-data").value = new Date().toLocaleDateString("en-CA");
       abrirModal("modal-despesa");
     }
@@ -673,7 +857,7 @@
     });
 
     async function estornarPagamento(agenteId, nome) {
-      if (!confirm(`Confirmar estorno de ${nome} em ${state.competencia}?`)) return;
+      if (!confirm(`Confirmar estorno de ${nome} em ${formatarCompetencia(state.competencia)}?`)) return;
 
       try {
         await apiPost("/api/pagamento", {
@@ -722,6 +906,7 @@
     elBusca.addEventListener("input", renderizarAgentes);
     elFiltro.addEventListener("change", renderizarAgentes);
 
+    popularSeletorCompetencia();
     atualizarEstadoAdmin();
     carregarResumo();
   </script>
