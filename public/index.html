@@ -50,7 +50,7 @@
       gap: 8px;
     }
 
-    input[type="month"], input[type="date"], input[type="text"], input[type="number"], input[type="password"], select {
+    input[type="date"], input[type="text"], input[type="number"], input[type="password"], select {
       padding: 8px 12px;
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -213,7 +213,7 @@
         <span class="subtext" id="contagem-resumo">Carregando dados...</span>
       </div>
       <div class="header-controls">
-        <input type="month" id="competencia-input" aria-label="Mês de referência" />
+        <select id="competencia-input" aria-label="Mês de referência"></select>
         <button class="btn-outline" id="btn-admin-status" onclick="abrirModal('modal-token')">Modo Admin</button>
       </div>
     </header>
@@ -374,6 +374,8 @@
   </div>
 
   <script>
+    const MESES_ABREV = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+
     const state = {
       competencia: new Date().toLocaleDateString("en-CA").slice(0, 7),
       agentes: [],
@@ -388,7 +390,28 @@
     const elTabelaDespesas = document.getElementById("tabela-despesas");
     const elFeedback = document.getElementById("feedback");
 
-    elCompetencia.value = state.competencia;
+    function formatarCompetencia(comp) {
+      if (!comp || !/^\d{4}-\d{2}$/.test(comp)) return comp;
+      const [ano, mes] = comp.split("-");
+      return `${MESES_ABREV[Number(mes) - 1]}/${ano}`;
+    }
+
+    function popularSeletorCompetencia() {
+      const anoAtual = new Date().getFullYear();
+      const anoInicio = 2026;
+      const anoFim = Math.max(anoAtual, 2026) + 1;
+
+      let opcoes = "";
+      for (let ano = anoInicio; ano <= anoFim; ano++) {
+        for (let mes = 1; mes <= 12; mes++) {
+          const mm = String(mes).padStart(2, "0");
+          const valor = `${ano}-${mm}`;
+          opcoes += `<option value="${valor}">${formatarCompetencia(valor)}</option>`;
+        }
+      }
+      elCompetencia.innerHTML = opcoes;
+      elCompetencia.value = state.competencia;
+    }
 
     function formatarMoeda(centavos) {
       return (Number(centavos || 0) / 100).toLocaleString("pt-BR", {
@@ -464,7 +487,7 @@
     }
 
     async function carregarResumo() {
-      document.getElementById("label-mes-despesa").textContent = state.competencia;
+      document.getElementById("label-mes-despesa").textContent = formatarCompetencia(state.competencia);
       elTabelaAgentes.innerHTML = '<tr><td colspan="4">Carregando...</td></tr>';
       elTabelaDespesas.innerHTML = '<tr><td colspan="3">Carregando...</td></tr>';
 
@@ -494,7 +517,7 @@
 
       const pagosTotal = state.agentes.filter(a => a.pago === 1).length;
       document.getElementById("contagem-resumo").textContent =
-        `${pagosTotal} de ${state.agentes.length} agentes pagos em ${state.competencia}`;
+        `${pagosTotal} de ${state.agentes.length} agentes pagos em ${formatarCompetencia(state.competencia)}`;
 
       const filtrados = state.agentes.filter(a => {
         const bateTexto =
@@ -578,7 +601,7 @@
 
     function abrirModalPagamento(agenteId, nome) {
       document.getElementById("pag-agente-id").value = agenteId;
-      document.getElementById("modal-pag-titulo").textContent = `Baixa: ${nome} (${state.competencia})`;
+      document.getElementById("modal-pag-titulo").textContent = `Baixa: ${nome} (${formatarCompetencia(state.competencia)})`;
       document.getElementById("pag-valor").value = "10.00";
       document.getElementById("pag-obs").value = "";
       abrirModal("modal-pagamento");
@@ -591,7 +614,7 @@
 
     function abrirModalDespesa() {
       document.getElementById("form-despesa").reset();
-      document.getElementById("modal-desp-titulo").textContent = `Lançar Despesa (${state.competencia})`;
+      document.getElementById("modal-desp-titulo").textContent = `Lançar Despesa (${formatarCompetencia(state.competencia)})`;
       document.getElementById("desp-data").value = new Date().toLocaleDateString("en-CA");
       abrirModal("modal-despesa");
     }
@@ -673,7 +696,7 @@
     });
 
     async function estornarPagamento(agenteId, nome) {
-      if (!confirm(`Confirmar estorno de ${nome} em ${state.competencia}?`)) return;
+      if (!confirm(`Confirmar estorno de ${nome} em ${formatarCompetencia(state.competencia)}?`)) return;
 
       try {
         await apiPost("/api/pagamento", {
@@ -722,6 +745,7 @@
     elBusca.addEventListener("input", renderizarAgentes);
     elFiltro.addEventListener("change", renderizarAgentes);
 
+    popularSeletorCompetencia();
     atualizarEstadoAdmin();
     carregarResumo();
   </script>
