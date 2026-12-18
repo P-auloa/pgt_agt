@@ -517,7 +517,7 @@
       });
 
       document.getElementById("modal-pix-titulo").textContent =
-        `Pagar R$ 10,00 — ${formatarCompetencia(state.competencia)}`;
+        `Pagar R$ 10,00 — ${state.competencia}`;
       document.getElementById("modal-pix-sub").textContent =
         `${nome} · Escaneie o QR Code ou copie o código Pix abaixo para pagar no app do seu banco.`;
       document.getElementById("pix-copia-cola").value = codigoPix;
