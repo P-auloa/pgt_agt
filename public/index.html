@@ -51,7 +51,7 @@
       gap: 8px;
     }
 
-    input[type="month"], input[type="date"], input[type="text"], input[type="number"], input[type="password"], select {
+    input[type="month"], input[type="date"], input[type="text"], input[type="number"], input[type="password"], select, textarea {
       padding: 8px 12px;
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -481,6 +481,7 @@
     const elTabelaAgentes = document.getElementById("tabela-agentes");
     const elTabelaDespesas = document.getElementById("tabela-despesas");
     const elFeedback = document.getElementById("feedback");
+    elCompetencia.value = state.competencia;
 
     // --- Botões de quantidade (1 a 5) ---
     function selecionarQuantidade(qtd) {
@@ -934,7 +935,6 @@
     elBusca.addEventListener("input", renderizarAgentes);
     elFiltro.addEventListener("change", renderizarAgentes);
 
-    popularSeletorCompetencia();
     atualizarEstadoAdmin();
     carregarResumo();
   </script>
