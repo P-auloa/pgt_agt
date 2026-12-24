@@ -22,8 +22,9 @@ CREATE TABLE IF NOT EXISTS pagamentos (
 
 CREATE TABLE IF NOT EXISTS despesas (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    competencia TEXT NOT NULL,            
-descricao TEXT NOT NULL,
+    competencia TEXT NOT NULL,
+    quantidade INTEGER NOT NULL DEFAULT 1,
+    descricao TEXT NOT NULL,
     valor_centavos INTEGER NOT NULL,
     data_despesa TEXT NOT NULL DEFAULT (datetime('now'))
 );
