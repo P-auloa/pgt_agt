@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Controle de Pagamentos</title>
+  <title>Coleta da Água - AGT.SMT</title>
   <style>
     :root {
       --bg: #f4f6f8;
@@ -51,7 +51,7 @@
       gap: 8px;
     }
 
-    input[type="date"], input[type="text"], input[type="number"], input[type="password"], select, textarea {
+    input[type="month"], input[type="date"], input[type="text"], input[type="number"], input[type="password"], select {
       padding: 8px 12px;
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -260,11 +260,11 @@
   <div class="container">
     <header>
       <div>
-        <h1>Controle de Pagamentos</h1>
+        <h1>Controle de Pagamentos da Coleta da Água Mineral </h1>
         <span class="subtext" id="contagem-resumo">Carregando dados...</span>
       </div>
       <div class="header-controls">
-        <select id="competencia-input" aria-label="Mês de referência"></select>
+        <input type="month" id="competencia-input" aria-label="Mês de referência" />
         <button class="btn-outline" id="btn-admin-status" onclick="abrirModal('modal-token')">Modo Admin</button>
       </div>
     </header>
@@ -468,8 +468,6 @@
       valor: 10.00
     };
 
-    const MESES_ABREV = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
-
     const state = {
       competencia: new Date().toLocaleDateString("en-CA").slice(0, 7),
       agentes: [],
@@ -562,13 +560,13 @@
       });
 
       document.getElementById("modal-pix-titulo").textContent =
-        `Pagar R$ 10,00 — ${formatarCompetencia(state.competencia)}`;
+        `Pagar R$ 10,00 — ${state.competencia}`;
       document.getElementById("modal-pix-sub").textContent =
         `${nome} · Escaneie o QR Code ou copie o código Pix abaixo para pagar no app do seu banco.`;
       document.getElementById("pix-copia-cola").value = codigoPix;
       document.getElementById("pix-qr-img").src =
         `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=${encodeURIComponent(codigoPix)}`;
-      document.getElementById("pix-info-txid").textContent = `Identificador (txid): ${txid}`;
+      document.getElementById("pix-info-txid").textContent = `Identificador AGUA(ANO-MES-COD.AGENTE): ${txid}`;
 
       const btnCopiar = document.getElementById("btn-copiar-pix");
       btnCopiar.textContent = "Copiar código Pix";
@@ -591,30 +589,7 @@
       btn.textContent = "Código copiado!";
       setTimeout(() => { btn.textContent = "Copiar código Pix"; }, 2500);
     }
-
-    function formatarCompetencia(comp) {
-      if (!comp || !/^\d{4}-\d{2}$/.test(comp)) return comp;
-      const [ano, mes] = comp.split("-");
-      return `${MESES_ABREV[Number(mes) - 1]}/${ano}`;
-    }
-
-    function popularSeletorCompetencia() {
-      const anoAtual = new Date().getFullYear();
-      const anoInicio = 2026;
-      const anoFim = Math.max(anoAtual, 2026) + 1;
-
-      let opcoes = "";
-      for (let ano = anoInicio; ano <= anoFim; ano++) {
-        for (let mes = 1; mes <= 12; mes++) {
-          const mm = String(mes).padStart(2, "0");
-          const valor = `${ano}-${mm}`;
-          opcoes += `<option value="${valor}">${formatarCompetencia(valor)}</option>`;
-        }
-      }
-      elCompetencia.innerHTML = opcoes;
-      elCompetencia.value = state.competencia;
-    }
-
+    
     function formatarMoeda(centavos) {
       return (Number(centavos || 0) / 100).toLocaleString("pt-BR", {
         style: "currency",
@@ -689,7 +664,7 @@
     }
 
     async function carregarResumo() {
-      document.getElementById("label-mes-despesa").textContent = formatarCompetencia(state.competencia);
+      document.getElementById("label-mes-despesa").textContent = state.competencia;
       elTabelaAgentes.innerHTML = '<tr><td colspan="4">Carregando...</td></tr>';
       elTabelaDespesas.innerHTML = '<tr><td colspan="4">Carregando...</td></tr>';
 
@@ -719,7 +694,7 @@
 
       const pagosTotal = state.agentes.filter(a => a.pago === 1).length;
       document.getElementById("contagem-resumo").textContent =
-        `${pagosTotal} de ${state.agentes.length} agentes pagos em ${formatarCompetencia(state.competencia)}`;
+        `São ${pagosTotal} de ${state.agentes.length} agentes em dia em ${state.competencia}`;
 
       const filtrados = state.agentes.filter(a => {
         const bateTexto =
@@ -813,7 +788,7 @@
 
     function abrirModalPagamento(agenteId, nome) {
       document.getElementById("pag-agente-id").value = agenteId;
-      document.getElementById("modal-pag-titulo").textContent = `Baixa: ${nome} (${formatarCompetencia(state.competencia)})`;
+      document.getElementById("modal-pag-titulo").textContent = `Baixa: ${nome} (${state.competencia})`;
       document.getElementById("pag-valor").value = "10.00";
       document.getElementById("pag-obs").value = "";
       abrirModal("modal-pagamento");
@@ -827,7 +802,7 @@
     function abrirModalDespesa() {
       document.getElementById("form-despesa").reset();
       selecionarQuantidade(1);
-      document.getElementById("modal-desp-titulo").textContent = `Lançar Despesa (${formatarCompetencia(state.competencia)})`;
+      document.getElementById("modal-desp-titulo").textContent = `Lançar Despesa (${state.competencia})`;
       document.getElementById("desp-data").value = new Date().toLocaleDateString("en-CA");
       abrirModal("modal-despesa");
     }
@@ -910,7 +885,7 @@
     });
 
     async function estornarPagamento(agenteId, nome) {
-      if (!confirm(`Confirmar estorno de ${nome} em ${formatarCompetencia(state.competencia)}?`)) return;
+      if (!confirm(`Confirmar estorno de ${nome} em ${state.competencia}?`)) return;
 
       try {
         await apiPost("/api/pagamento", {
