@@ -33,7 +33,7 @@ export async function onRequestGet({ request, env }) {
       `),
 
       env.DB.prepare(`
-        SELECT id, descricao, valor_centavos, data_despesa
+        SELECT id, descricao, quantidade, valor_centavos, data_despesa
         FROM despesas
         WHERE competencia = ?
         ORDER BY id DESC
